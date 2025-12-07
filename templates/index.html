@@ -1,0 +1,528 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор деревянных домов</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+            margin-right: 5px;
+            background-color: #f1f1f1;
+        }
+        .tab.active {
+            background-color: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .form-column {
+            flex: 1;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.5);
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .result-container {
+            margin-top: 30px;
+            display: none;
+        }
+        .variant {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .variant:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .variant h3 {
+            color: #3498db;
+            margin-top: 0;
+            font-size: 1.3em;
+        }
+        .variant-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+        .detail-label {
+            font-weight: 600;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        .detail-value {
+            font-size: 1.1em;
+            color: #2c3e50;
+        }
+        .total-cost {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #27ae60;
+            text-align: right;
+            margin-top: 15px;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        .loading-spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+            .variant-details {
+                grid-template-columns: 1fr;
+            }
+        }
+        .section-title {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        #size_container {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Система автоматизированного расчета стоимости деревянного дома</h1>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="budget">Подбор по бюджету</div>
+            <div class="tab" data-tab="manual">Ручной расчет</div>
+        </div>
+        
+        <div class="tab-content active" id="budget-tab">
+            <div class="form-group">
+                <label for="budget">Ваш бюджет (руб.):</label>
+                <input type="number" id="budget" name="budget" min="1000000" value="5000000" step="100000">
+            </div>
+            <button class="btn" id="calculate-btn">Подобрать варианты</button>
+        </div>
+        
+        <div class="tab-content" id="manual-tab">
+            <h2 class="section-title">Основные параметры</h2>
+            <div class="form-row">
+                <div class="form-column">
+                    <div class="form-group">
+                        <label for="area">Площадь дома (м²):</label>
+                        <input type="number" id="area" name="area" min="50" max="300" value="150" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="floors">Количество этажей:</label>
+                        <select id="floors" name="floors">
+                            <option value="1">1 этаж</option>
+                            <option value="2" selected>2 этажа</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-column">
+                    <div class="form-group">
+                        <label for="material">Материал:</label>
+                        <select id="material" name="material">
+                            {% for key, value in materials.items() %}
+                            <option value="{{ key }}"{% if key == 1 %} selected{% endif %}>{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group" id="size_container">
+                        <label for="size_selection">Размер материала:</label>
+                        <select id="size_selection" name="size_selection">
+                            <!-- Заполняется динамически -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <h2 class="section-title">Конструктивные элементы</h2>
+            <div class="form-row">
+                <div class="form-column">
+                    <div class="form-group">
+                        <label for="roof_type">Тип крыши:</label>
+                        <select id="roof_type" name="roof_type">
+                            {% for key, value in roof_types.items() %}
+                            <option value="{{ key }}"{% if key == 2 %} selected{% endif %}>{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-column">
+                    <div class="form-group">
+                        <label for="foundation_type">Тип фундамента:</label>
+                        <select id="foundation_type" name="foundation_type">
+                            {% for key, value in foundation_types.items() %}
+                            <option value="{{ key }}"{% if key == 2 %} selected{% endif %}>{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <h2 class="section-title">Отделка</h2>
+            <div class="form-row">
+                <div class="form-column">
+                    <div class="form-group">
+                        <label for="interior_finish">Внутренняя отделка:</label>
+                        <select id="interior_finish" name="interior_finish">
+                            {% for key, value in interior_finishes.items() %}
+                            <option value="{{ key }}"{% if key == 3 %} selected{% endif %}>{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-column">
+                    <div class="form-group">
+                        <label for="exterior_finish">Внешняя отделка:</label>
+                        <select id="exterior_finish" name="exterior_finish">
+                            {% for key, value in exterior_finishes.items() %}
+                            <option value="{{ key }}"{% if key == 3 %} selected{% endif %}>{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn" id="predict-btn">Рассчитать стоимость</button>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Выполняем расчет...</p>
+        </div>
+        
+        <div class="result-container" id="result-container">
+            <h2>Результаты расчета</h2>
+            <div id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация размеров для выбранного материала
+        function updateSizes() {
+            const material = parseInt(document.getElementById('material').value);
+            const sizeContainer = document.getElementById('size_container');
+            
+            // Показываем контейнер размеров только для бруса и бревна
+            if (material === 1 || material === 2 || material === 3 || material === 4) {
+                sizeContainer.style.display = 'block';
+            } else {
+                sizeContainer.style.display = 'none';
+            }
+            
+            // Получаем размеры для выбранного материала
+            fetch('/get_sizes', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `material=${encodeURIComponent(material)}`
+            })
+            .then(response => response.json())
+            .then(sizes => {
+                const sizeSelect = document.getElementById('size_selection');
+                sizeSelect.innerHTML = '';
+                
+                for (const [key, value] of Object.entries(sizes)) {
+                    const option = document.createElement('option');
+                    option.value = key;
+                    option.textContent = value;
+                    sizeSelect.appendChild(option);
+                }
+            })
+            .catch(error => {
+                console.error('Ошибка при получении размеров:', error);
+            });
+        }
+        
+        // Переключение вкладок
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Убираем активный класс у всех вкладок
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Добавляем активный класс текущей вкладке
+                tab.classList.add('active');
+                const tabId = tab.getAttribute('data-tab');
+                document.getElementById(tabId + '-tab').classList.add('active');
+            });
+        });
+        
+        // Изменение материала
+        document.getElementById('material').addEventListener('change', updateSizes);
+        
+        // Инициализация размеров при загрузке страницы
+        document.addEventListener('DOMContentLoaded', updateSizes);
+        
+        // Функция отображения загрузки
+        function setLoading(isLoading) {
+            document.getElementById('loading').style.display = isLoading ? 'block' : 'none';
+            document.getElementById('calculate-btn').disabled = isLoading;
+            document.getElementById('predict-btn').disabled = isLoading;
+        }
+        
+        // Функция отображения результатов
+        function displayResults(results) {
+            const resultsContainer = document.getElementById('results');
+            resultsContainer.innerHTML = '';
+            
+            if (results.error) {
+                resultsContainer.innerHTML = `<p style="color: #e74c3c; font-size: 1.2em;">${results.error}</p>`;
+                return;
+            }
+            
+            if (results.variants) {
+                // Результаты подбора по бюджету
+                results.variants.forEach((variant, index) => {
+                    const variantElement = document.createElement('div');
+                    variantElement.className = 'variant';
+                    variantElement.innerHTML = `
+                        <h3>Вариант ${index + 1}</h3>
+                        <div class="variant-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Площадь</span>
+                                <span class="detail-value">${variant.area} м²</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Этажность</span>
+                                <span class="detail-value">${variant.floors} этаж(а)</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Материал</span>
+                                <span class="detail-value">${variant.material}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Размер материала</span>
+                                <span class="detail-value">${variant.size}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Тип крыши</span>
+                                <span class="detail-value">${variant.roof_type}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Фундамент</span>
+                                <span class="detail-value">${variant.foundation_type}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Внутренняя отделка</span>
+                                <span class="detail-value">${variant.interior_finish}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Внешняя отделка</span>
+                                <span class="detail-value">${variant.exterior_finish}</span>
+                            </div>
+                        </div>
+                        <div class="total-cost">
+                            Итоговая стоимость: ${variant.total_cost.toLocaleString('ru-RU')} руб.<br>
+                            Стоимость за м²: ${variant.cost_per_m2.toLocaleString('ru-RU')} руб.
+                        </div>
+                    `;
+                    resultsContainer.appendChild(variantElement);
+                });
+            } else if (results.predicted_cost) {
+                // Результаты ручного расчета
+                const resultElement = document.createElement('div');
+                resultElement.className = 'variant';
+                resultElement.innerHTML = `
+                    <h3>Результаты расчета</h3>
+                    <div class="variant-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Общая стоимость</span>
+                            <span class="detail-value" style="color: #27ae60; font-size: 1.4em; font-weight: bold;">
+                                ${results.predicted_cost.toLocaleString('ru-RU')} руб.
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Стоимость за м²</span>
+                            <span class="detail-value" style="color: #27ae60; font-size: 1.2em;">
+                                ${results.cost_per_m2.toLocaleString('ru-RU')} руб.
+                            </span>
+                        </div>
+                    </div>
+                `;
+                resultsContainer.appendChild(resultElement);
+            }
+            
+            document.getElementById('result-container').style.display = 'block';
+        }
+        
+        // Обработчик кнопки "Подобрать варианты"
+        document.getElementById('calculate-btn').addEventListener('click', () => {
+            const budget = document.getElementById('budget').value;
+            
+            if (!budget || parseFloat(budget) <= 0) {
+                alert('Пожалуйста, введите корректный бюджет');
+                return;
+            }
+            
+            setLoading(true);
+            
+            fetch('/calculate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `budget=${encodeURIComponent(budget)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                displayResults(data);
+            })
+            .catch(error => {
+                console.error('Ошибка:', error);
+                displayResults({error: 'Произошла ошибка при расчете. Попробуйте еще раз.'});
+            })
+            .finally(() => {
+                setLoading(false);
+            });
+        });
+        
+        // Обработчик кнопки "Рассчитать стоимость"
+        document.getElementById('predict-btn').addEventListener('click', () => {
+            // Сбор данных формы
+            const formData = {
+                area: document.getElementById('area').value,
+                floors: document.getElementById('floors').value,
+                material: document.getElementById('material').value,
+                roof_type: document.getElementById('roof_type').value,
+                foundation_type: document.getElementById('foundation_type').value,
+                interior_finish: document.getElementById('interior_finish').value,
+                exterior_finish: document.getElementById('exterior_finish').value
+            };
+            
+            // Добавляем размеры в зависимости от типа материала
+            const material = parseInt(formData.material);
+            if (material === 1) {  // Брус
+                formData.size_brus = document.getElementById('size_selection').value;
+            } else if (material === 2) {  // Профилированный брус
+                formData.size_prof_brus = document.getElementById('size_selection').value;
+            } else {  // Бревно или Оцилиндрованное бревно
+                formData.size_log = document.getElementById('size_selection').value;
+            }
+            
+            // Преобразуем в URLSearchParams
+            const urlParams = new URLSearchParams(formData);
+            
+            setLoading(true);
+            
+            fetch('/predict_cost', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: urlParams.toString()
+            })
+            .then(response => response.json())
+            .then(data => {
+                displayResults(data);
+            })
+            .catch(error => {
+                console.error('Ошибка:', error);
+                displayResults({error: 'Произошла ошибка при расчете. Попробуйте еще раз.'});
+            })
+            .finally(() => {
+                setLoading(false);
+            });
+        });
+    </script>
+</body>
+</html>
+    
